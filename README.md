@@ -120,13 +120,7 @@ On the Stock Outlook page, the user chooses Logistic Regression or Random Forest
 
 The CNN is kept as a historical comparison on its own chronological split. It is not offered as a live prediction option.
 
-## Limitations
 
-- Orders are filled instantly at the fetched price. There is no exchange connectivity, order matching, partial fills, market-hours check or real brokerage fee.
-- Yahoo Finance data comes from an external source and may be delayed.
-- Without a MongoDB replica set, consistency across multiple documents in an order is not guaranteed.
-- The ML signal simulation is simplified. Its results are not evidence of a deployable trading strategy, and no model is claimed to outperform another in general.
-- Nothing in the application guarantees profit, forecasts prices or constitutes personalised investment advice.
 
 ## Project Structure
 
