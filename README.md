@@ -1,21 +1,22 @@
-# TradeFlow 
+TradeFlow
+TradeFlow is a paper-trading platform built on the MERN stack. A Python analytics service handles portfolio risk, strategy backtesting and machine-learning evaluation, and a read-only AI assistant explains the results in plain language.
 
-**TradeFlow is a MERN paper-trading website with Python analysis and a read-only Gemini assistant.**
-It uses simulated money and external market prices. It is **not** a real brokerage or investment-advice product.
+The platform runs on simulated money and externally sourced market prices. It is an educational project. It is not a brokerage and it does not provide investment advice.
 
-This branch intentionally keeps the features named in the resume and organises the dashboard's **Insights** page into four beginner-friendly sections.
+Features
+Paper trading. Users register, log in, maintain a watchlist and receive virtual funds to place buy and sell orders. Holdings, order history and simulated profit and loss are tracked per user. Orders are priced on the server, and a price submitted by the browser is never used.
 
-## Features
+Portfolio risk. A FastAPI service built on pandas and NumPy calculates historical volatility, beta against the NIFTY 50 and maximum drawdown for the stocks a user currently holds.
 
-1. **Paper trading (MERN):** register/log in, watchlist, virtual funds, buy/sell, orders, holdings and simulated profit/loss. The server obtains the price; it does not trust a price submitted by the browser. A conditional MongoDB update rejects a BUY when available cash is insufficient. A MongoDB replica set also enables multi-document transactions. Local standalone MongoDB uses best-effort compensating steps, which are not the same as true transactions.
-2. **Python risk engine:** FastAPI + pandas/NumPy calculate annualized portfolio volatility, beta vs NIFTY 50, historical maximum drawdown, one-day 95% historical VaR and expected shortfall, correlation, diversification ratio, risk contribution and concentration from the current holdings mix.
-3. **Moving-average backtest:** one understandable rule, 20-day SMA vs 50-day SMA, using past prices and comparing the result with buy-and-hold. A simplified **0.1% per-side** cost is assumed, not actual taxes/brokerage.
-4. **ML comparison:** Logistic Regression and Random Forest evaluated with expanding-window walk-forward validation against simple baselines. Optional TensorFlow 1D CNN is compared on a **separate chronological train/validation/test split**, not the five walk-forward folds.
-5. **Gemini assistant:** explains results using server-side read-only tools; it cannot trade.
+Backtesting. A single, easy-to-follow rule (20-day simple moving average against the 50-day) is replayed on historical prices and compared with a buy-and-hold baseline. A flat 0.1% cost per side approximates trading friction. Real taxes and brokerage charges are not modelled.
 
-## Architecture
+Model evaluation. Logistic Regression and Random Forest classifiers are evaluated with expanding-window walk-forward validation and measured against naive baselines. An optional TensorFlow 1D CNN is evaluated separately on a chronological train/validation/test split.
 
-```
+AI assistant. A Gemini-powered assistant explains analysis results through server-side, read-only tools. It has no ability to place trades.
+
+The dashboard's Insights page presents the analytics in four sections: portfolio risk, stock outlook, backtesting and model evidence.
+
+Architecture
 React dashboard + landing page
            |
            v
@@ -26,74 +27,77 @@ React dashboard + landing page
            +---> Python FastAPI ---> pandas, NumPy, scikit-learn, optional TensorFlow
            |
            +---> Gemini API (read-only assistant)
-```
+The Express server owns authentication, order execution and all calls to external services. Heavy numerical work is delegated to the FastAPI service, which keeps the Node layer small and lets the analytics run on the Python data stack.
 
-## Running locally (Windows / PowerShell)
+Tech Stack
+Layer	Technology
+Frontend	React (dashboard and landing page)
+Backend	Node.js, Express
+Database	MongoDB
+Analytics	Python, FastAPI, pandas, NumPy, scikit-learn, TensorFlow (optional)
+Market data	Yahoo Finance
+Assistant	Gemini API
+Getting Started
+Prerequisites
+Node.js
+MongoDB
+Python 3.10 to 3.13
+Configuration
+Copy backend/.env.example to backend/.env and set MONGO_URL and JWT_SECRET. Add GEMINI_API_KEY only if you want to use the assistant.
 
-Install Node.js, MongoDB and Python 3.10-3.13. Copy **backend/.env.example** to **backend/.env**, and set **MONGO_URL** and **JWT_SECRET**. Add **GEMINI_API_KEY** only if using the assistant. Use separate terminals in the project root:
+Running the services
+Run each service in its own terminal from the project root. The commands below are for Windows PowerShell.
 
-```powershell
+# Backend
 cd backend
 npm install
 npm start
-```
-
-```powershell
+# Analytics service
 cd ml-service
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 uvicorn app.main:app --port 8000
-```
-
-```powershell
+# Dashboard
 cd dashboard
 npm install
 npm start
-```
-
-```powershell
+# Landing page
 cd frontend
 npm install
 $env:PORT=3001; npm start
-```
+On macOS or Linux, activate the virtual environment with source .venv/bin/activate and start the landing page with PORT=3001 npm start.
 
-Open **http://localhost:3001** (landing) or **http://localhost:3000** (dashboard after login).
-The development OTP appears in the backend terminal; SMS delivery is **not implemented**.
-To run the optional CNN experiment, install `pip install -r requirements-cnn.txt` inside the Python environment and restart FastAPI.
+Open http://localhost:3001 for the landing page. The dashboard is served at http://localhost:3000 after login.
 
-## Three resume bullets this branch demonstrates
+In development, the login OTP is printed in the backend terminal. SMS delivery is not implemented.
 
-- Built a MERN paper-trading app with server-side market-price fetching and conditional balance updates for stock purchases.
-- Developed a Python risk engine covering volatility, beta and drawdown, plus a moving-average backtester.
-- Evaluated Logistic Regression and Random Forest using walk-forward validation, compared them with a 1D CNN, and integrated a read-only Gemini AI assistant.
+Optional: CNN experiment
+Inside the Python environment, run pip install -r requirements-cnn.txt and restart the FastAPI service.
 
-## What the project does NOT claim
+Design Notes
+Order handling
+The server fetches the market price at the time of the order. A conditional MongoDB update on the cash balance rejects a BUY when available cash is insufficient.
 
-- It **does not** place real exchange orders, handle live matching or charge real brokerage fees.
-- Yahoo prices are external and can be **delayed**. Instant simulated fill is an educational shortcut. No market-hours check or partial fills.
-- No guaranteed profit, price forecasts, model superiority or personalized investment advice.
-- Portfolio risk combines historical daily stock returns using **today's market-value weights**. Drawdown, VaR and expected shortfall describe a hypothetical current allocation under past market movements, not the user's actual historical account evolution.
-- Without MongoDB replica-set transactions, multi-document order consistency is **not guaranteed**.
-- The ML signal simulation is simplified and is not proof of a deployable trading strategy.
+When MongoDB runs as a replica set, multi-document transactions are available. On a standalone local instance, the service falls back to best-effort compensating steps, which give weaker consistency guarantees than true transactions.
 
-## Code map
+Risk analytics
+Risk metrics are computed by replaying today's holdings over past prices. They describe the current portfolio as if it had been held historically. They do not reconstruct how the user's account actually evolved.
 
-| Where | Why |
-| --- | --- |
-| `dashboard/src/components/ResearchLab.js` | Four beginner-friendly analysis sections |
-| `dashboard/src/components/research/` | Plain-language portfolio, stock direction, backtesting and model evidence pages |
-| `backend/services/orderService.js` | Server-priced order and conditional cash check |
-| `backend/services/marketData.js` | Yahoo Finance fetching and caching |
-| `backend/services/portfolioService.js` | Connects user's holdings with Python risk calculation |
-| `backend/services/agent.js` | Gemini assistant, limited to read-only data operations |
-| `ml-service/app/portfolio.py` | Risk formulas |
-| `ml-service/app/backtest.py` | Moving-average simulation |
-| `ml-service/app/analysis.py` | Classical ML, evaluation and simplified signal test |
-| `ml-service/app/cnn.py` | Optional 1D CNN comparison |
+Stock outlook and model evaluation
+On the Stock Outlook page, the user chooses Logistic Regression or Random Forest. The page then shows that model's next-session probability of an UP move, its accuracy across five walk-forward folds and the best naive baseline for comparison. Probabilities are uncalibrated, and a clear warning is shown when a model's score is weak. No price forecast is produced. The price chart always shows past prices.
 
-Read **INTERVIEW_GUIDE.md** before presenting the project. The main branch has not been edited.
+The CNN is kept as a historical comparison on its own chronological split. It is not offered as a live prediction option.
 
-## Transparent stock direction checks
-
-The Stock Analysis page shows historical price behaviour and realised risk measures. The Advanced Lab reports an experimental next-session UP / NOT_UP classification from Logistic Regression and compares Logistic Regression and Random Forest with simple baselines using expanding-window walk-forward validation. It does not display an uncalibrated probability or a predicted price. CNN remains an optional historical comparison using a separate chronological split, not a live trading signal.
+Project Structure
+Path	Purpose
+dashboard/src/components/ResearchLab.js	Insights page with its four analysis sections
+dashboard/src/components/research/	Portfolio, stock outlook, backtesting and model evidence views
+backend/services/orderService.js	Server-priced orders and the conditional cash check
+backend/services/marketData.js	Yahoo Finance fetching and caching
+backend/services/portfolioService.js	Links user holdings to the Python risk calculation
+backend/services/agent.js	Gemini assistant, restricted to read-only operations
+ml-service/app/portfolio.py	Volatility, beta and drawdown calculations
+ml-service/app/backtest.py	Moving-average backtest
+ml-service/app/analysis.py	Classical ML models, evaluation and simplified signal test
+ml-service/app/cnn.py	Optional 1D CNN comparison
